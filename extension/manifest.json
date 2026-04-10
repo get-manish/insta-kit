@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Insta-Kit Session Bridge",
+  "version": "1.0",
+  "description": "Securely bridges Instagram authentication sessions to localhost.",
+  "permissions": [
+    "cookies",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.instagram.com/*",
+    "*://localhost/*"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "instakitbridge@localhost.dev",
+      "strict_min_version": "109.0"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
