@@ -26,10 +26,10 @@ export default function Dashboard() {
   const [isScraping, setIsScraping] = useState(false);
   const [loadingText, setLoadingText] = useState("");
   const [totalParsed, setTotalParsed] = useState(0);
-  const [activeTab, setActiveTab] = useState<'media' | 'reels' | 'urls'>('media');
+  const [activeTab, setActiveTab] = useState<"media" | "reels" | "urls">("media");
 
   // Filtering & Selection logic
-  const [filterMode, setFilterMode] = useState<'all' | 'sent' | 'received'>('all');
+  const [filterMode, setFilterMode] = useState<"all" | "sent" | "received">("all");
   const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
   const [renderLimit, setRenderLimit] = useState(30);
 
@@ -55,7 +55,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (threads.length > 0 && params?.threadId?.[0] && !activeThread) {
       const urlThreadId = params.threadId[0];
-      const match = threads.find(t => t.thread_id === urlThreadId);
+      const match = threads.find((t) => t.thread_id === urlThreadId);
       if (match) {
         scrapeThreadHistory(match);
       }
@@ -76,12 +76,12 @@ export default function Dashboard() {
 
       while (hasMore && failsafe < 400) {
         failsafe++;
-        const res = await fetch("/api/proxy/inbox", {
+        const res = (await fetch("/api/proxy/inbox", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: sId, cursor })
-        }) as any;
-        
+          body: JSON.stringify({ sessionId: sId, cursor }),
+        })) as any;
+
         if (!res.ok) {
           console.error("Inbox auth validation failed natively.");
           handleDisconnect();
@@ -89,8 +89,8 @@ export default function Dashboard() {
         }
 
         const data = await res.json();
-        
-        if (data.error || data.status === 'fail') {
+
+        if (data.error || data.status === "fail") {
           handleDisconnect();
           break;
         }
@@ -100,9 +100,11 @@ export default function Dashboard() {
         }
 
         if (data.threads) {
-          setThreads(prev => {
+          setThreads((prev) => {
             const combined = [...prev, ...data.threads];
-            const unique = Array.from(new Map(combined.map(item => [item.thread_id, item])).values()) as Thread[];
+            const unique = Array.from(
+              new Map(combined.map((item) => [item.thread_id, item])).values(),
+            ) as Thread[];
             return unique.sort((a, b) => (a.is_pin === b.is_pin ? 0 : a.is_pin ? -1 : 1));
           });
         }
@@ -126,8 +128,8 @@ export default function Dashboard() {
     activeThreadRef.current = thread.thread_id;
 
     // Anti-Flicker Synchronous Sweeps
-    setActiveTab('media');
-    setFilterMode('all');
+    setActiveTab("media");
+    setFilterMode("all");
     setMedia([]);
     setTotalParsed(0);
     setActiveThread(thread);
@@ -135,7 +137,7 @@ export default function Dashboard() {
     setIsScraping(true);
 
     // Update URL dynamically
-    window.history.pushState(null, '', `/dashboard/${thread.thread_id}`);
+    window.history.pushState(null, "", `/dashboard/${thread.thread_id}`);
 
     let cursor = null;
     let localParsed = 0;
@@ -150,20 +152,20 @@ export default function Dashboard() {
       iterations++;
       setLoadingText(`Scraping block ${iterations}... (${localParsed} interactions mapped)`);
       try {
-        const res = await fetch("/api/proxy/thread", {
+        const res = (await fetch("/api/proxy/thread", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: session, threadId: thread.thread_id, cursor })
-        }) as any;
-        
+          body: JSON.stringify({ sessionId: session, threadId: thread.thread_id, cursor }),
+        })) as any;
+
         if (!res.ok) {
           handleDisconnect();
           break;
         }
 
         const data = await res.json();
-        
-        if (data.error || data.status === 'fail') {
+
+        if (data.error || data.status === "fail") {
           handleDisconnect();
           break;
         }
@@ -173,15 +175,17 @@ export default function Dashboard() {
         localParsed += data.items.length;
         setTotalParsed(localParsed);
 
-        const peerIds = thread.users.map(u => u.pk?.toString() || '');
-        const extracted = data.items.map((i: any) => extractItem(i, peerIds)).filter(Boolean) as ExtractedMedia[];
+        const peerIds = thread.users.map((u) => u.pk?.toString() || "");
+        const extracted = data.items
+          .map((i: any) => extractItem(i, peerIds))
+          .filter(Boolean) as ExtractedMedia[];
 
         // Re-check safety abort immediately before committing massive DOM updates structurally
         if (activeThreadRef.current !== thread.thread_id) {
           break;
         }
 
-        setMedia(prev => prev.concat(extracted));
+        setMedia((prev) => prev.concat(extracted));
 
         if (data.has_older && data.oldest_cursor) {
           cursor = data.oldest_cursor;
@@ -208,12 +212,12 @@ export default function Dashboard() {
         const res = await fetch("/api/proxy/unsend", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: session, threadId: activeThread?.thread_id, itemId })
+          body: JSON.stringify({ sessionId: session, threadId: activeThread?.thread_id, itemId }),
         });
-        
+
         if (!res.ok) {
           const resData = await res.json();
-          if (resData.error?.includes('checkpoint') || resData.error?.includes('login')) {
+          if (resData.error?.includes("checkpoint") || resData.error?.includes("login")) {
             handleDisconnect();
             return;
           }
@@ -224,14 +228,14 @@ export default function Dashboard() {
       }
     }
 
-    setMedia(prev => prev.filter(m => !selectedIds.has(m.id)));
+    setMedia((prev) => prev.filter((m) => !selectedIds.has(m.id)));
     setIsScraping(false);
     setLoadingText("");
   };
 
   return (
-    <div className="flex h-screen bg-zinc-950 text-white font-sans overflow-hidden selection:bg-pink-500/30">
-      <Sidebar 
+    <div className="flex h-screen overflow-hidden bg-zinc-950 font-sans text-white selection:bg-pink-500/30">
+      <Sidebar
         isSidebarOpen={isSidebarOpen}
         threads={threads}
         activeThread={activeThread}
@@ -240,45 +244,60 @@ export default function Dashboard() {
         isFetchingInbox={isFetchingInbox}
       />
 
-      <div className={`${!isSidebarOpen ? 'flex' : 'max-[870px]:hidden flex'} flex-1 flex-col relative bg-zinc-950`}>
+      <div
+        className={`${!isSidebarOpen ? "flex" : "flex max-[870px]:hidden"} relative flex-1 flex-col bg-zinc-950`}
+      >
         {activeThread ? (
-          <div className="flex-1 flex flex-col overflow-hidden relative">
-            <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.05] pointer-events-none"></div>
+          <div className="relative flex flex-1 flex-col overflow-hidden">
+            <div className="pointer-events-none absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.05]"></div>
 
-            <div className="flex flex-col items-center justify-center pt-8 pb-6 shrink-0 relative z-10 shadow-[0_10px_40px_rgba(0,0,0,0.3)] bg-linear-to-b from-white/5 to-transparent">
-              <button onClick={() => setIsSidebarOpen(true)} className="min-[870px]:hidden absolute left-4 top-4 p-2 text-zinc-400 hover:text-white transition-colors z-50">
-                <ArrowLeft className="w-5 h-5" />
+            <div className="relative z-10 flex shrink-0 flex-col items-center justify-center bg-linear-to-b from-white/5 to-transparent pt-8 pb-6 shadow-[0_10px_40px_rgba(0,0,0,0.3)]">
+              <button
+                onClick={() => setIsSidebarOpen(true)}
+                className="absolute top-4 left-4 z-50 p-2 text-zinc-400 transition-colors hover:text-white min-[870px]:hidden"
+              >
+                <ArrowLeft className="h-5 w-5" />
               </button>
 
               <div className="relative mb-3">
-                <div className="w-20 h-20 rounded-full overflow-hidden bg-zinc-900 border-2 border-white/10 relative shadow-2xl shadow-pink-500/10 flex items-center justify-center">
+                <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-white/10 bg-zinc-900 shadow-2xl shadow-pink-500/10">
                   {activeThread.users?.[0]?.profile_pic_url ? (
-                    <img src={activeThread.users[0].profile_pic_url} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    <img
+                      src={activeThread.users[0].profile_pic_url}
+                      alt="Profile"
+                      className="h-full w-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
                   ) : (
-                    <UserCircle className="w-10 h-10 text-zinc-500" />
+                    <UserCircle className="h-10 w-10 text-zinc-500" />
                   )}
                 </div>
                 {isScraping && (
-                  <div className="absolute -bottom-1 -left-1 w-7 h-7 bg-zinc-950 rounded-full flex items-center justify-center border-2 border-pink-500/30 shadow-[0_0_15px_rgba(236,72,153,0.5)] z-20" title={loadingText}>
-                    <Loader2 className="w-4 h-4 animate-spin text-pink-500" />
+                  <div
+                    className="absolute -bottom-1 -left-1 z-20 flex h-7 w-7 items-center justify-center rounded-full border-2 border-pink-500/30 bg-zinc-950 shadow-[0_0_15px_rgba(236,72,153,0.5)]"
+                    title={loadingText}
+                  >
+                    <Loader2 className="h-4 w-4 animate-spin text-pink-500" />
                   </div>
                 )}
               </div>
-              <h2 className="font-semibold text-lg text-zinc-100 tracking-tight">
-                {activeThread.thread_title || activeThread.users?.[0]?.full_name || 'Active Thread'}
+              <h2 className="text-lg font-semibold tracking-tight text-zinc-100">
+                {activeThread.thread_title || activeThread.users?.[0]?.full_name || "Active Thread"}
               </h2>
               {activeThread.users?.[0]?.username && (
-                <span className="text-xs text-zinc-400 mt-0.5 font-medium">@{activeThread.users[0].username}</span>
+                <span className="mt-0.5 text-xs font-medium text-zinc-400">
+                  @{activeThread.users[0].username}
+                </span>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 w-full px-4">
-                <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-semibold text-zinc-300 whitespace-nowrap">
+              <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-3 px-4">
+                <div className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold whitespace-nowrap text-zinc-300">
                   Interactions: <span className="text-white">{totalParsed}</span>
                 </div>
               </div>
             </div>
 
-            <MediaGrid 
+            <MediaGrid
               media={media}
               activeThread={activeThread}
               viewer={viewer}
@@ -295,13 +314,15 @@ export default function Dashboard() {
             />
           </div>
         ) : (
-          <div className="flex-1 flex flex-col justify-center items-center h-full p-8 text-center bg-[url('https://grainy-gradients.vercel.app/noise.svg')] backdrop-opacity-10">
-            <div className="w-20 h-20 bg-white/5 rounded-3xl border border-white/10 flex items-center justify-center mb-6 shadow-2xl">
-              <LayoutDashboard className="w-10 h-10 text-zinc-500" />
+          <div className="flex h-full flex-1 flex-col items-center justify-center bg-[url('https://grainy-gradients.vercel.app/noise.svg')] p-8 text-center backdrop-opacity-10">
+            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl border border-white/10 bg-white/5 shadow-2xl">
+              <LayoutDashboard className="h-10 w-10 text-zinc-500" />
             </div>
-            <h3 className="text-xl font-medium mb-2 text-zinc-100">Inbox Media Dashboard</h3>
-            <p className="text-zinc-500 text-sm max-w-sm leading-relaxed">
-              Select an active thread laterally on the sidebar natively. It initializes an accelerated DOM scraping hook aggregating all historical Medias, IG Reels, and URIs cleanly safely without hoarding heavy JSON payloads automatically.
+            <h3 className="mb-2 text-xl font-medium text-zinc-100">Inbox Media Dashboard</h3>
+            <p className="max-w-sm text-sm leading-relaxed text-zinc-500">
+              Select an active thread laterally on the sidebar natively. It initializes an
+              accelerated DOM scraping hook aggregating all historical Medias, IG Reels, and URIs
+              cleanly safely without hoarding heavy JSON payloads automatically.
             </p>
           </div>
         )}
@@ -310,14 +331,16 @@ export default function Dashboard() {
       <Dialog isOpen={!!previewMediaId} onClose={() => setPreviewMediaId(null)} fullScreen={true}>
         {previewMediaId && (
           <CustomMediaViewer
-            mediaList={media.filter(m => {
-              const mappedType = activeTab === 'reels' ? 'reel' : activeTab === 'urls' ? 'url' : 'media';
+            mediaList={media.filter((m) => {
+              const mappedType =
+                activeTab === "reels" ? "reel" : activeTab === "urls" ? "url" : "media";
               const tabCheck = m.type === mappedType;
-              const senderCheck = filterMode === 'all' ? true : filterMode === 'sent' ? m.is_sent : !m.is_sent;
+              const senderCheck =
+                filterMode === "all" ? true : filterMode === "sent" ? m.is_sent : !m.is_sent;
               return tabCheck && senderCheck;
             })}
-            initialId={previewMediaId} 
-            onChange={(id) => setPreviewMediaId(id)} 
+            initialId={previewMediaId}
+            onChange={(id) => setPreviewMediaId(id)}
             activeThread={activeThread!}
             viewer={viewer}
           />

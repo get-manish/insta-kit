@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import { igRequest } from '@/lib/ig';
+import { NextResponse } from "next/server";
+import { igRequest } from "@/lib/ig";
 
 export async function POST(request: Request) {
   try {
@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     const { sessionId, threadId, cursor } = body;
 
     if (!sessionId || !threadId) {
-      return NextResponse.json({ error: 'Session ID and Thread ID are required' }, { status: 400 });
+      return NextResponse.json({ error: "Session ID and Thread ID are required" }, { status: 400 });
     }
 
     let url = `https://www.instagram.com/api/v1/direct_v2/threads/${threadId}/`;
@@ -15,10 +15,10 @@ export async function POST(request: Request) {
       url += `?cursor=${cursor}`;
     }
 
-    const data = await igRequest(url, sessionId) as any;
+    const data = (await igRequest(url, sessionId)) as any;
 
-    if (data.status === 'fail') {
-      return NextResponse.json({ error: data.message || 'API Error' }, { status: 400 });
+    if (data.status === "fail") {
+      return NextResponse.json({ error: data.message || "API Error" }, { status: 400 });
     }
 
     return NextResponse.json({
@@ -26,9 +26,8 @@ export async function POST(request: Request) {
       has_older: data.thread.has_older,
       oldest_cursor: data.thread.oldest_cursor,
     });
-
   } catch (error: any) {
-    console.error('Thread proxy error:', error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    console.error("Thread proxy error:", error);
+    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
   }
 }
