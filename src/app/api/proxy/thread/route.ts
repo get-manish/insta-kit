@@ -15,7 +15,7 @@ export async function POST(request: Request) {
       url += `?cursor=${cursor}`;
     }
 
-    const data = await igRequest(url, sessionId);
+    const data = await igRequest(url, sessionId) as any;
 
     if (data.status === 'fail') {
       return NextResponse.json({ error: data.message || 'API Error' }, { status: 400 });

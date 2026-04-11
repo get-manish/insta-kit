@@ -80,7 +80,7 @@ export default function Dashboard() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: sId, cursor })
-        });
+        }) as any;
         
         if (!res.ok) {
           console.error("Inbox auth validation failed natively.");
@@ -154,7 +154,7 @@ export default function Dashboard() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: session, threadId: thread.thread_id, cursor })
-        });
+        }) as any;
         
         if (!res.ok) {
           handleDisconnect();
@@ -245,7 +245,7 @@ export default function Dashboard() {
           <div className="flex-1 flex flex-col overflow-hidden relative">
             <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.05] pointer-events-none"></div>
 
-            <div className="flex flex-col items-center justify-center pt-8 pb-6 shrink-0 relative z-10 shadow-[0_10px_40px_rgba(0,0,0,0.3)] bg-gradient-to-b from-white/5 to-transparent">
+            <div className="flex flex-col items-center justify-center pt-8 pb-6 shrink-0 relative z-10 shadow-[0_10px_40px_rgba(0,0,0,0.3)] bg-linear-to-b from-white/5 to-transparent">
               <button onClick={() => setIsSidebarOpen(true)} className="min-[870px]:hidden absolute left-4 top-4 p-2 text-zinc-400 hover:text-white transition-colors z-50">
                 <ArrowLeft className="w-5 h-5" />
               </button>
