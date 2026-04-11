@@ -1,38 +1,68 @@
 import { NextResponse } from 'next/server';
-import { InstagramScraper } from '@/lib/instagram-scraper';
 
-export async function POST(request: Request) {
+export async function POST(req: Request) {
   try {
-    const body = await request.json();
-    const { sessionid } = body;
+    const { username, password } = await req.json();
 
-    // Validate payloads locally (basic existence and string length validation)
-    if (!sessionid || typeof sessionid !== 'string' || sessionid.length < 10) {
-      return NextResponse.json({ error: "Invalid session payload format." }, { status: 400 });
-    }
+    const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36';
 
-    // Verify session validity via proxy checker avoiding dead logins
-    const isValid = await InstagramScraper.verifySession(sessionid);
-    if (!isValid) {
-      return NextResponse.json({ error: "Invalid or expired Instagram Session ID." }, { status: 401 });
-    }
-
-    const response = NextResponse.json({ 
-       success: true, 
-       sessionId: sessionid 
-    }, { status: 200 });
-
-    // Storing as an HttpOnly server-side Next.js Cookie
-    response.cookies.set('ig_session_secure', sessionid, { 
-      httpOnly: true, 
-      secure: process.env.NODE_ENV === 'production',
-      path: '/'
+    // 1. GET INITIAL CSRF TOKEN
+    // We hit the login page first to get a valid 'csrftoken' and 'mid'
+    const initRes = await fetch('https://www.instagram.com/accounts/login/', {
+      headers: { 'User-Agent': USER_AGENT }
     });
 
-    return response;
-    
-  } catch (error: any) {
-    console.error("IG Session Error:", error);
-    return NextResponse.json({ error: "Internal Server Error during session storage" }, { status: 500 });
+    const initialCookies = initRes.headers.getSetCookie().join('; ');
+    const csrfToken = initialCookies.match(/csrftoken=([^;]+)/)?.[1] || '';
+
+    // 2. THE LOGIN POST
+    const loginRes = await fetch('https://www.instagram.com/api/v1/web/accounts/login/ajax/', {
+      method: 'POST',
+      headers: {
+        'Accept': '*/*',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRFToken': csrfToken,
+        'X-IG-App-ID': '936619743392459',
+        'X-ASBD-ID': '129477',
+        'X-Instagram-AJAX': '1',
+        'X-Requested-With': 'XMLHttpRequest',
+        'Referer': 'https://www.instagram.com/accounts/login/',
+        'Cookie': initialCookies,
+        'User-Agent': USER_AGENT,
+      },
+      body: new URLSearchParams({
+        username: username,
+        // Encryption version 10 is the 2026 standard for browser-based logins
+        enc_password: `#PWD_INSTAGRAM_BROWSER:10:${Math.floor(Date.now() / 1000)}:${password}`,
+        queryParams: "{}",
+        optIntoOneTap: "false"
+      })
+    });
+
+    const data = await loginRes.json();
+
+    // 3. CHECK FOR SUCCESS & EXTRACT SESSION ID
+    if (data.authenticated === true) {
+      const responseCookies = loginRes.headers.getSetCookie();
+      const sessionId = responseCookies
+        .find(c => c.includes('sessionid='))
+        ?.split('sessionid=')[1]
+        ?.split(';')[0];
+
+      return NextResponse.json({
+        success: true,
+        sessionid: sessionId
+      });
+    }
+
+    // 4. HANDLE FAILURES (Checkpoints/Wrong Password)
+    return NextResponse.json({
+      success: false,
+      error: data.message || "Authentication failed",
+      checkpoint: data.checkpoint_url ? `https://www.instagram.com${data.checkpoint_url}` : null
+    }, { status: 401 });
+
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

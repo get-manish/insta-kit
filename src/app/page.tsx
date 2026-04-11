@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { KeyRound, ArrowRight, CheckCircle2, LogsIcon, LogOut } from "lucide-react";
 import { Input } from "@/components/ui/Input";
@@ -14,6 +15,7 @@ export default function AuthPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [isMobile, setIsMobile] = useState(false);
   const [hasSession, setHasSession] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     // 1. Detect Mobile Architecture explicitly to trigger fallbacks natively
@@ -23,8 +25,8 @@ export default function AuthPage() {
     // 2. Pre-mount Check
     const stored = localStorage.getItem("insta_session_id");
     if (stored) {
-      setHasSession(true);
-      setAuthMethod("session");
+      router.push("/dashboard");
+      return;
     }
 
     // 3. Process URL Injections (Mobile Redirect Hook parsing) seamlessly tracking incoming session queries
@@ -42,10 +44,7 @@ export default function AuthPage() {
 
   const storeSessionAndComplete = (id: string) => {
     localStorage.setItem("insta_session_id", id);
-    setHasSession(true);
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
-    setAuthMethod("session");
+    router.push("/dashboard");
   };
 
   const processSessionData = async (payload: any) => {
