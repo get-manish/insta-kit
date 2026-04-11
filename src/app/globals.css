@@ -25,20 +25,27 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* src/app/globals.css */
 
 @layer base {
 
-  /* Hide scrollbar for Chrome, Safari and Opera */
-  *::-webkit-scrollbar {
-    display: none;
+  /* Targets everything including body, html, and all nested divs */
+  html,
+  body,
+  * {
+    -ms-overflow-style: none !important;
+    /* IE and Edge */
+    scrollbar-width: none !important;
+    /* Firefox */
   }
 
-  /* Hide scrollbar for IE, Edge and Firefox */
-  * {
-    -ms-overflow-style: none;
-    /* IE and Edge */
-    scrollbar-width: none;
-    /* Firefox */
+  button {
+    cursor: pointer !important;
+  }
+
+  *::-webkit-scrollbar {
+    display: none !important;
+    /* Chrome, Safari, Opera */
+    width: 0 !important;
+    height: 0 !important;
   }
 }

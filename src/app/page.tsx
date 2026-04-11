@@ -2,116 +2,57 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { KeyRound, ArrowRight, CheckCircle2, LogsIcon, LogOut } from "lucide-react";
+import { KeyRound, ArrowRight, LogsIcon, HelpCircle } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 
 export default function AuthPage() {
-  const [authMethod, setAuthMethod] = useState<"instagram" | "session">("instagram");
-  
-  // UI states
-  const [isSaved, setIsSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [isMobile, setIsMobile] = useState(false);
-  const [hasSession, setHasSession] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    // 1. Detect Mobile Architecture explicitly to trigger fallbacks natively
-    const mobileStatus = /Mobi|Android|iPhone/i.test(navigator.userAgent);
-    setIsMobile(mobileStatus);
-
-    // 2. Pre-mount Check
+    // Pre-mount Check
     const stored = localStorage.getItem("insta_session_id");
     if (stored) {
       router.push("/dashboard");
-      return;
     }
+  }, [router]);
 
-    // 3. Process URL Injections (Mobile Redirect Hook parsing) seamlessly tracking incoming session queries
-    const params = new URLSearchParams(window.location.search);
-    const sessionUrl = params.get("sessionid");
-    if (sessionUrl) {
-      // 4. Scrub URL dynamically enforcing browser history remains permanently spotless
-      window.history.replaceState({}, document.title, window.location.pathname);
-      processSessionData({ sessionid: sessionUrl });
-    } else if (!mobileStatus && !stored) {
-      // 5. Ping Extension immediately parsing if Desktop
-      window.postMessage({ type: 'CHECK_INSTA_SESSION' }, '*');
-    }
-  }, []);
-
-  const storeSessionAndComplete = (id: string) => {
-    localStorage.setItem("insta_session_id", id);
-    router.push("/dashboard");
-  };
-
-  const processSessionData = async (payload: any) => {
+  const validateAndSaveSession = async (id: string) => {
     setIsLoading(true);
     setErrorMsg("");
     try {
-      const res = await fetch("/api/auth/instagram", {
+      // Validate by fetching the inbox directly (which requires a valid session)
+      const res = await fetch("/api/proxy/inbox", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ sessionId: id })
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.sessionId) {
-        storeSessionAndComplete(data.sessionId);
+      
+      if (res.ok && data?.threads) {
+        localStorage.setItem("insta_session_id", id);
+        router.push("/dashboard");
       } else {
-        setErrorMsg(data?.error || "Validation failed: Dead or expired cookies.");
+        setErrorMsg("Validation failed: Invalid or expired session ID.");
       }
     } catch (err: any) {
-      setErrorMsg("Backend verification wrapper critically failed.");
+      setErrorMsg("Network error or invalid session. Please check your connection.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Bridge Message Listener (Desktop Component)
-  useEffect(() => {
-    const handleMessage = async (event: MessageEvent) => {
-      if (event.data && event.data.type === 'INSTA_AUTH_SUCCESS') {
-        processSessionData(event.data.payload);
-      }
-    };
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, []);
-
-  const handleManualSave = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
+    const formData = new FormData(e.currentTarget);
     const id = formData.get("sessionId")?.toString().trim();
     if (id) {
-      processSessionData({ sessionid: id });
+      validateAndSaveSession(id);
     }
-  };
-
-  const openInstagramLogin = () => {
-    setErrorMsg("");
-    setIsLoading(true);
-    
-    const igWindow = window.open(
-      "https://www.instagram.com/accounts/login/", 
-      "ig_login", 
-      "width=500,height=700"
-    );
-
-    const timer = setInterval(() => {
-      if (igWindow?.closed) {
-        clearInterval(timer);
-        setIsLoading(false);
-      }
-    }, 500);
-  };
-
-  const disconnectSession = () => {
-    localStorage.removeItem("insta_session_id");
-    setHasSession(false);
-    setAuthMethod("instagram");
   };
 
   return (
@@ -124,7 +65,7 @@ export default function AuthPage() {
             <LogsIcon className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-4xl font-bold tracking-tight mb-3">Welcome Back</h1>
-          <p className="text-zinc-400">Connect your account to continue</p>
+          <p className="text-zinc-400">Connect securely using your session</p>
         </div>
 
         <div className="backdrop-blur-xl bg-white/5 border border-white/10 rounded-[2rem] p-8 shadow-2xl relative overflow-hidden">
@@ -132,132 +73,64 @@ export default function AuthPage() {
           <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-purple-500/20 rounded-full blur-[64px] pointer-events-none"></div>
           
           <div className="relative z-10">
-            <div className="flex bg-black/40 p-1.5 rounded-2xl mb-8 relative border border-white/5">
-              <div 
-                className={`absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] bg-white/10 border border-white/10 shadow-lg rounded-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  authMethod === 'instagram' ? 'left-1.5' : 'left-[calc(50%+3px)]'
-                }`}
-              ></div>
-              
-              <button 
-                onClick={() => setAuthMethod("instagram")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl transition-colors relative z-10 duration-200 ${
-                  authMethod === 'instagram' ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-              >
-                <LogsIcon className="w-4 h-4" />
-                Instagram
-              </button>
-
-              <button 
-                onClick={() => setAuthMethod("session")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl transition-colors relative z-10 duration-200 ${
-                  authMethod === 'session' ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-              >
-                <KeyRound className="w-4 h-4" />
-                Session ID
-              </button>
-            </div>
-
-            <div className="relative min-h-[160px]">
-              {/* Instagram Strategy Wrapper */}
-              <div 
-                className={`absolute inset-x-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  authMethod === 'instagram' 
-                    ? 'opacity-100 scale-100 pointer-events-auto' 
-                    : 'opacity-0 scale-95 pointer-events-none'
-                }`}
-              >
-                <div className="flex flex-col h-full justify-center">
-                  {errorMsg && (
-                    <div className="w-full bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl mb-4 text-center">
-                      {errorMsg}
-                    </div>
-                  )}
-
-                  {!isMobile ? (
-                    <>
-                      <p className="text-sm text-zinc-400 text-center mb-6 leading-relaxed">
-                        Sign in securely via Instagram instantly universally relying upon the Insta-Kit Extension Bridge flow!
-                      </p>
-                      <Button 
-                        variant="gradient"
-                        onClick={openInstagramLogin}
-                        className="w-full text-base group"
-                        isLoading={isLoading}
-                      >
-                        {isLoading ? "Waiting for login..." : "Connect via Extension"}
-                        {!isLoading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform duration-300" />}
-                      </Button>
-                    </>
-                  ) : (
-                    <div className="bg-orange-500/10 border border-orange-500/20 p-4 rounded-xl text-center">
-                       <p className="text-orange-400 font-medium text-sm mb-2">Mobile Browser Detected</p>
-                       <p className="text-zinc-400 text-xs leading-relaxed">
-                          Chrome Web Extensions completely block session interactions natively executing inside mobile apps. To connect properly natively onto Mobile, firmly open Instagram Settings locally within Developer Mode to copy-paste the `sessionid` immediately over the secondary tab natively.
-                       </p>
-                    </div>
-                  )}
+            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between pl-1">
+                   <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-widest">
+                     Session ID Cookie
+                   </label>
+                   <button type="button" onClick={() => setIsHelpOpen(true)} className="text-xs text-pink-400 hover:text-pink-300 flex items-center gap-1 transition-colors">
+                     <HelpCircle className="w-3.5 h-3.5" /> How to find this?
+                   </button>
                 </div>
+                <Input 
+                   name="sessionId"
+                   placeholder="Paste your sessionid string here..."
+                   icon={<KeyRound className="w-5 h-5" />}
+                   required
+                />
               </div>
-
-              {/* Secure Secondary Hook */}
-              <div 
-                className={`absolute inset-x-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  authMethod === 'session' 
-                    ? 'opacity-100 scale-100 pointer-events-auto' 
-                    : 'opacity-0 scale-95 pointer-events-none'
-                }`}
+              
+              <Button 
+                type="submit"
+                variant="gradient"
+                className="w-full text-base group"
+                isLoading={isLoading}
               >
-                 {hasSession ? (
-                   <div className="flex flex-col h-full justify-center gap-5">
-                     <div className="text-center rounded-xl bg-white/5 border border-white/10 p-5 mt-2 shadow-[0_0_20px_rgba(16,185,129,0.1)]">
-                       <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-3" />
-                       <p className="text-zinc-200 font-medium text-lg">Session Activated</p>
-                       <p className="text-xs text-zinc-500 mt-2">Your backend securely verified local persistent token states!</p>
-                     </div>
-                     <button
-                       onClick={disconnectSession}
-                       className="flex items-center justify-center gap-2 py-3 w-full border border-red-500/20 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-medium text-sm rounded-xl transition-all"
-                     >
-                       <LogOut className="w-4 h-4" />
-                       Disconnect Active Route
-                     </button>
-                   </div>
-                 ) : (
-                   <form onSubmit={handleManualSave} className="flex flex-col h-full justify-center gap-5">
-                     <div className="space-y-2">
-                       <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-widest pl-1">
-                         Session ID Cookie
-                       </label>
-                       <Input 
-                          name="sessionId"
-                          placeholder="Paste explicit HttpOnly string..."
-                          icon={<KeyRound className="w-5 h-5" />}
-                          required
-                       />
-                     </div>
-                     <Button 
-                       type="submit"
-                       variant="secondary"
-                       className="w-full mt-2"
-                       isLoading={isLoading}
-                     >
-                       {isLoading ? "Verifying..." : "Validate & Save Session"}
-                     </Button>
-                     {errorMsg && (
-                      <div className="w-full bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl mt-2 text-center">
-                        {errorMsg}
-                      </div>
-                    )}
-                   </form>
-                 )}
-              </div>
-            </div>
+                {isLoading ? "Verifying..." : "Validate & Connect"}
+                {!isLoading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform duration-300" />}
+              </Button>
+              
+              {errorMsg && (
+                <div className="w-full bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl text-center shadow-inner mt-2 font-medium">
+                  {errorMsg}
+                </div>
+              )}
+            </form>
           </div>
         </div>
       </div>
+
+      {/* Instructional Walkthrough Modal attached natively via Dialog wrapper */}
+      <Dialog isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)}>
+         <div className="p-6 text-zinc-300 max-w-sm mx-auto">
+            <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+              <HelpCircle className="w-6 h-6 text-pink-500 shrink-0" />
+              Finding your Session
+            </h3>
+            <ol className="list-decimal list-inside space-y-3 text-sm leading-relaxed mb-8">
+               <li>Log into <span className="text-white font-medium">Instagram</span> in a browser tab.</li>
+               <li>Open Developer Tools (Press <span className="bg-white/10 px-1.5 py-0.5 rounded text-xs text-white">F12</span>).</li>
+               <li>Navigate horizontally to the <span className="text-white font-medium">Application</span> (or Storage) tab.</li>
+               <li>Expand <span className="text-white font-medium">Cookies</span> and select instagram.com.</li>
+               <li>Locate the cookie named <span className="text-pink-400 font-bold bg-pink-500/10 px-1.5 py-0.5 rounded border border-pink-500/20">sessionid</span>.</li>
+               <li>Copy exactly the entire Value column string!</li>
+            </ol>
+            <Button variant="secondary" className="w-full shadow-lg" onClick={() => setIsHelpOpen(false)}>
+               I Understand
+            </Button>
+         </div>
+      </Dialog>
     </div>
   );
 }

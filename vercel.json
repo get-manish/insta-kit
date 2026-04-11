@@ -1,7 +1,0 @@
-{
-    "functions": {
-        "src/app/api/auth/instagram/route.ts": {
-            "maxDuration": 30
-        }
-    }
-}

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     }
 
     const data = await igRequest(url, sessionId);
-    
+
     // Safety check - IG sometimes returns status fail
     if (data.status === 'fail') {
       return NextResponse.json({ error: data.message || 'API Error' }, { status: 400 });

@@ -21,7 +21,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: data.message || 'API Error' }, { status: 400 });
     }
 
-    console.log(data)
     return NextResponse.json({
       items: data.thread.items || [],
       has_older: data.thread.has_older,
