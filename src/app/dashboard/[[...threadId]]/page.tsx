@@ -276,7 +276,7 @@ export default function Dashboard() {
         className={`${!isSidebarOpen ? "flex" : "flex max-[870px]:hidden"} relative flex-1 flex-col bg-zinc-950`}
       >
         {activeThread ? (
-          <div className="relative flex flex-1 flex-col overflow-hidden">
+          <div className="relative flex flex-1 flex-col overflow-auto">
             <div className="pointer-events-none absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.05]"></div>
 
             <div className="relative z-10 flex shrink-0 flex-col items-center justify-center bg-linear-to-b from-white/5 to-transparent pt-8 pb-6 shadow-[0_10px_40px_rgba(0,0,0,0.3)]">
