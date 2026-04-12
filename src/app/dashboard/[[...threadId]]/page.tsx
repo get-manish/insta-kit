@@ -20,6 +20,15 @@ export default function Dashboard() {
   const [activeThread, setActiveThread] = useState<Thread | null>(null);
   const [isFetchingInbox, setIsFetchingInbox] = useState(false);
   const activeThreadRef = useRef<string | null>(null);
+  const inboxAbortRef = useRef<AbortController | null>(null);
+  const scrapeAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      inboxAbortRef.current?.abort();
+      scrapeAbortRef.current?.abort();
+    };
+  }, []);
 
   // Scraper & Media States
   const [media, setMedia] = useState<ExtractedMedia[]>([]);
@@ -63,12 +72,16 @@ export default function Dashboard() {
   }, [threads, params, activeThread]);
 
   const handleDisconnect = () => {
+    inboxAbortRef.current?.abort();
+    scrapeAbortRef.current?.abort();
     localStorage.removeItem("insta_session_id");
     router.push("/");
   };
 
   const fetchInbox = async (sId: string) => {
     try {
+      inboxAbortRef.current?.abort();
+      inboxAbortRef.current = new AbortController();
       setIsFetchingInbox(true);
       let cursor: string | null = null;
       let hasMore = true;
@@ -80,6 +93,7 @@ export default function Dashboard() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: sId, cursor }),
+          signal: inboxAbortRef.current.signal,
         })) as any;
 
         if (!res.ok) {
@@ -115,7 +129,8 @@ export default function Dashboard() {
           hasMore = false;
         }
       }
-    } catch (e) {
+    } catch (e: any) {
+      if (e.name === "AbortError") return;
       console.error("Inbox load failed:", e);
       handleDisconnect();
     } finally {
@@ -125,6 +140,8 @@ export default function Dashboard() {
 
   const scrapeThreadHistory = async (thread: Thread) => {
     // Break any running scraping instance instantly
+    scrapeAbortRef.current?.abort();
+    scrapeAbortRef.current = new AbortController();
     activeThreadRef.current = thread.thread_id;
 
     // Anti-Flicker Synchronous Sweeps
@@ -156,6 +173,7 @@ export default function Dashboard() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: session, threadId: thread.thread_id, cursor }),
+          signal: scrapeAbortRef.current.signal,
         })) as any;
 
         if (!res.ok) {
@@ -253,7 +271,11 @@ export default function Dashboard() {
 
             <div className="relative z-10 flex shrink-0 flex-col items-center justify-center bg-linear-to-b from-white/5 to-transparent pt-8 pb-6 shadow-[0_10px_40px_rgba(0,0,0,0.3)]">
               <button
-                onClick={() => setIsSidebarOpen(true)}
+                onClick={() => {
+                  setIsSidebarOpen(true);
+                  router.push("/dashboard")
+                  scrapeAbortRef.current?.abort();
+                }}
                 className="absolute top-4 left-4 z-50 p-2 text-zinc-400 transition-colors hover:text-white min-[870px]:hidden"
               >
                 <ArrowLeft className="h-5 w-5" />
