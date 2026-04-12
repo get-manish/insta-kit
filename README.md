@@ -2,10 +2,16 @@
 
 **A secure, high-performance web dashboard for bulk-managing, extracting, and exploring your Instagram Direct Messages.**
 
-![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)
-![React](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16.2.3-black?logo=next.js)
+![React](https://img.shields.io/badge/React-19.2.4-61DAFB?logo=react&logoColor=black)
+![React DOM](https://img.shields.io/badge/React_DOM-19.2.4-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
+![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4-38B2AC?logo=tailwindcss&logoColor=white)
+![ESLint](https://img.shields.io/badge/ESLint-9-4B32C3?logo=eslint)
+![Prettier](https://img.shields.io/badge/Prettier-3.8.2-F7B93E?logo=prettier&logoColor=black)
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
+![Deployment](https://img.shields.io/badge/Deployment-Vercel-black?logo=vercel)
+
 
 ---
 
@@ -249,7 +255,7 @@ _Platform Targets:_ Vercel / Netlify / Self-Hosted Node.js
 
 ## 📜 License
 
-_MIT License_
+MIT License. See [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE).
 
 ---
 

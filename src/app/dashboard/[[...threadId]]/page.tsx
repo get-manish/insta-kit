@@ -22,6 +22,7 @@ export default function Dashboard() {
   const activeThreadRef = useRef<string | null>(null);
   const inboxAbortRef = useRef<AbortController | null>(null);
   const scrapeAbortRef = useRef<AbortController | null>(null);
+  const isScrapingRef = useRef<boolean>(false);
 
   useEffect(() => {
     return () => {
@@ -151,7 +152,6 @@ export default function Dashboard() {
     setTotalParsed(0);
     setActiveThread(thread);
     setIsSidebarOpen(false);
-    setIsScraping(true);
 
     // Update URL dynamically
     window.history.pushState(null, "", `/dashboard/${thread.thread_id}`);
@@ -162,9 +162,15 @@ export default function Dashboard() {
     const SAFETY_LIMIT = 1000;
 
     while (iterations < SAFETY_LIMIT) {
-      if (activeThreadRef.current !== thread.thread_id) {
-        break; // A new thread was selected, forcibly abort this trailing loop!
+      if (activeThreadRef.current === thread.thread_id) {
+        if (!isScrapingRef.current) {
+          isScrapingRef.current = true;
+          setIsScraping(true);
+        }
+      } else {
+        break;
       }
+
 
       iterations++;
       setLoadingText(`Scraping block ${iterations}... (${localParsed} interactions mapped)`);
@@ -250,6 +256,10 @@ export default function Dashboard() {
     setIsScraping(false);
     setLoadingText("");
   };
+
+  useEffect(() => {
+    isScrapingRef.current = isScraping;
+  }, [isScraping]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-zinc-950 font-sans text-white selection:bg-pink-500/30">
