@@ -2,14 +2,14 @@
 
 **A secure, high-performance web dashboard for bulk-managing, extracting, and exploring your Instagram Direct Messages.**
 
-![Next.js](https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js)
-![React](https://img.shields.io/badge/React-18-blue?style=for-the-badge&logo=react)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)
+![React](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
 
 ---
 
-## 🎯 2. Problem Statement
+## 🎯 Problem Statement
 
 Managing deep, multi-year conversation histories on Instagram native clients is notoriously difficult. Finding old media links, saving disappearing voice notes, or bulk-unsending messages requires tedious manual scrolling and is often bottlenecked by browser DOM crashes.
 
@@ -17,7 +17,7 @@ Managing deep, multi-year conversation histories on Instagram native clients is 
 
 ---
 
-## 🚀 3. Solution Overview
+## 🚀 Solution Overview
 
 Insta-Kit acts as a secure local proxy connecting to your active Instagram web session. It algorithmically fetches your entire inbox, allowing you to selectively jump into any thread history.
 
@@ -25,7 +25,7 @@ By leveraging **chunk rendering** and **asynchronous lock sweeps**, it can extra
 
 ---
 
-## 🏗️ 4. Architecture Overview
+## 🏗️ Architecture Overview
 
 The system implements a decoupled client-proxy architecture to circumvent strict CORS security policies:
 
@@ -51,7 +51,7 @@ sequenceDiagram
 
 ---
 
-## ⚙️ 5. Tech Stack
+## ⚙️ Tech Stack
 
 ### Frontend
 
@@ -72,7 +72,7 @@ sequenceDiagram
 
 ---
 
-## ✨ 6. Features
+## ✨ Features
 
 - **Strict Media Categorization**: Instantly sort chat histories into Voice/Photos, IG Reels, or URLs natively.
 - **Dynamic Thread Routing**: Deep-link to specific conversations (e.g., `/dashboard/12345678`), allowing seamless state preservation using `window.history.pushState`.
@@ -82,7 +82,7 @@ sequenceDiagram
 
 ---
 
-## 📂 7. Project Structure
+## 📂 Project Structure
 
 ```text
 /src
@@ -102,7 +102,7 @@ sequenceDiagram
 
 ---
 
-## 🛠️ 8. Installation & Setup
+## 🛠️ Installation & Setup
 
 1. **Clone the repository**
 
@@ -125,7 +125,7 @@ sequenceDiagram
 
 ---
 
-## ▶️ 9. Usage
+## ▶️ Usage
 
 1. Open up `http://localhost:3000`
 2. Enter your raw Instagram `session_id` cookie via the connection login flow.
@@ -134,7 +134,7 @@ sequenceDiagram
 
 ---
 
-## 🔌 10. API Documentation (Internal Next.js Proxies)
+## 🔌 API Documentation (Internal Next.js Proxies)
 
 ### **Fetch Thread Data**
 
@@ -168,7 +168,7 @@ Quietly requests deletion of a specific string object.
 
 ---
 
-## 🔄 11. Workflow / Data Flow
+## 🔄 Workflow / Data Flow
 
 1. User supplies `session_id`.
 2. Next.js App routes user to `/dashboard` implicitly loading the `fetchInbox` API.
@@ -179,7 +179,7 @@ Quietly requests deletion of a specific string object.
 
 ---
 
-## 🧪 12. Testing
+## 🧪 Testing
 
 Currently scaling manual E2E browser tests to ensure memory boundaries. _Automated integration testing pending architecture finalization._
 
@@ -190,7 +190,7 @@ npm run test:e2e
 
 ---
 
-## 📊 13. Performance & Optimization
+## 📊 Performance & Optimization
 
 - **`useMemo` Sorting Algorithm:** The Sidebar aggressively caches inbox sorting algorithms avoiding redundant iterations on keystrokes.
 - **`React.memo` Matrixing:** Individual Media Items reject prop-drilling redraws structurally using target-specific comparisons on `media.id`.
@@ -198,7 +198,7 @@ npm run test:e2e
 
 ---
 
-## 🔐 14. Security Considerations
+## 🔐 Security Considerations
 
 - **No Database Footprint**: Insta-Kit purposefully _does not write_ personal DMs into a database. All payloads sit in your local runtime memory and expire immediately upon refresh or disconnection.
 - **No Third Party Callbacks**: Credentials (`session_id`) are never forwarded anywhere outside of `i.instagram.com`.
@@ -206,7 +206,7 @@ npm run test:e2e
 
 ---
 
-## 📦 15. Deployment
+## 📦 Deployment
 
 Deployable entirely on Vercel as it relies implicitly on Next.js Route Edge serverless architectures.
 
@@ -219,21 +219,21 @@ _Platform Targets:_ Vercel / Netlify / Self-Hosted Node.js
 
 ---
 
-## 🧠 16. Key Concepts Explained
+## 🧠 Key Concepts Explained
 
 - **Dynamic Client Routing (`[[...threadId]]`)**: Next.js optional-catch-all routing parameter that allows linking directly into the application dynamically without server-binding hydration conflicts.
 - **Synchronous Thread Locks**: Implementing `useRef` in active promise iteration blocks to stop the React engine from creating overlapping API cascades mapping data to the incorrect thread arrays during aggressive selection.
 
 ---
 
-## 🚧 17. Limitations
+## 🚧 Limitations
 
 - Heavily reliant on Instagram's internal Web API structures which are subject to unofficial mutation or deprecations.
 - Checkpoints will trigger globally if bulk-unsending commands run too rapidly in tiny time-windows without jitter delays.
 
 ---
 
-## 🔮 18. Future Improvements
+## 🔮 Future Improvements
 
 - Imparting custom caching delays for automated "unsends" using mathematical jitter variance logic.
 - WebSockets for natively detecting read/receipt metadata incoming.
@@ -241,19 +241,19 @@ _Platform Targets:_ Vercel / Netlify / Self-Hosted Node.js
 
 ---
 
-## 👥 19. Contributors
+## 👥 Contributors
 
 - Developed collaboratively as part of an Advanced Agentic Coding session via **Google Deepmind**.
 
 ---
 
-## 📜 20. License
+## 📜 License
 
 _MIT License_
 
 ---
 
-## ⭐ 22. Quick Start Summary
+## ⭐ Quick Start Summary
 
 _TL;DR: Insta-Kit takes your existing IG web session cookie, acts as a headless proxy fetching thousands of nested DMs instantaneously, rips out formatting to showcase pure photos/reels/URLs, and enables safe backend bulk actions completely decoupling you from traditional browser stuttering or lag._
 
